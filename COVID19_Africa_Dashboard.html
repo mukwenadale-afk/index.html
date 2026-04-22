@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COVID-19 in Africa — Leaders of Africa Institute</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111726;
+    --panel2: #161d30;
+    --border: rgba(255,255,255,0.07);
+    --gold: #e8b84b;
+    --red: #e05c5c;
+    --teal: #3ecfb2;
+    --blue: #4f9cf9;
+    --purple: #a374f9;
+    --orange: #f97b4f;
+    --text: #e8eaf0;
+    --muted: #7a8299;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d1220 0%, #111e3a 60%, #0a1a1f 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 48px 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 80% 50%, rgba(232,184,75,0.06) 0%, transparent 70%);
+  }
+  .header-left h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .header-left h1 span { color: var(--gold); }
+  .header-left p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.03em;
+  }
+  .loai-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid rgba(232,184,75,0.35);
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: rgba(232,184,75,0.08);
+  }
+
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .kpi {
+    padding: 18px 24px;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+  .kpi:last-child { border-right: none; }
+  .kpi-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-size: 1.55rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .kpi-accent { position: absolute; bottom:0; left:0; right:0; height:2px; }
+
+  /* LAYOUT */
+  .dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 1px;
+    background: var(--border);
+  }
+  .panel {
+    background: var(--panel);
+    padding: 24px 28px;
+    position: relative;
+  }
+  .panel.wide { grid-column: 1 / -1; }
+  .panel.col3-left { grid-column: 1; }
+  .panel.col3-right { grid-column: 2; }
+
+  .panel-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-color, var(--gold));
+  }
+  .panel-headline {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 4px;
+    line-height: 1.25;
+  }
+  .panel-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 18px;
+    line-height: 1.5;
+    max-width: 560px;
+  }
+  .chart-wrap { position: relative; }
+
+  /* FIGURE LABELS */
+  .fig-tag {
+    position: absolute;
+    top: 0; right: 0;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .legend-item:hover { color: #fff; }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAP SVG */
+  #map-svg {
+    width: 100%;
+    height: 360px;
+    background: #0d1525;
+    border-radius: 4px;
+    cursor: default;
+  }
+  .map-tooltip {
+    position: absolute;
+    background: #1a2238;
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+    z-index: 10;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .map-tooltip strong { color: #fff; font-size: 0.85rem; display: block; margin-bottom: 4px; }
+  .map-tooltip span { color: var(--muted); }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .data-table th {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .data-table th.num, .data-table td.num { text-align: right; }
+  .data-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .region-badge {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .mini-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--teal);
+    flex-shrink: 0;
+  }
+  .cfr-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 16px 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  footer a { color: var(--teal); text-decoration: none; }
+
+  /* CHART TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab-btn.active, .tab-btn:hover {
+    background: rgba(232,184,75,0.12);
+    border-color: rgba(232,184,75,0.4);
+    color: var(--gold);
+  }
+
+  @media (max-width: 900px) {
+    .dashboard { grid-template-columns: 1fr; }
+    .panel.wide, .panel.col3-left, .panel.col3-right { grid-column: 1; }
+    .kpi-strip { grid-template-columns: repeat(3,1fr); }
+    header { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 24px; }
+    .panel { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <h1>COVID-19 Across <span>Africa</span></h1>
+    <p>A data story across 54 countries &nbsp;·&nbsp; 2020–2023 &nbsp;·&nbsp; Source: Our World in Data</p>
+  </div>
+  <div class="loai-badge">Leaders of Africa Institute &nbsp;·&nbsp; D+DD Assignment 2026</div>
+</header>
+
+<!-- KPI STRIP -->
+<div class="kpi-strip">
+  <div class="kpi">
+    <div class="kpi-label">Total Cases (Africa)</div>
+    <div class="kpi-value" style="color:var(--red)">12.3M+</div>
+    <div class="kpi-sub">Reported 2020–2023</div>
+    <div class="kpi-accent" style="background:var(--red)"></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Total Deaths</div>
+    <div class="kpi-value" style="color:var(--orange)">258K+</div>
+    <div class="kpi-sub">Confirmed fatalities</div>
+    <div class="kpi-accent" style="background:var(--orange)"></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Highest Burden</div>
+    <div class="kpi-value" style="color:var(--gold)">South Africa</div>
+    <div class="kpi-sub">4.07M cases · 102K deaths</div>
+    <div class="kpi-accent" style="background:var(--gold)"></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Top Vaccination Rate</div>
+    <div class="kpi-value" style="color:var(--teal)">83.7%</div>
+    <div class="kpi-sub">Mauritius (fully vaccinated)</div>
+    <div class="kpi-accent" style="background:var(--teal)"></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Countries Tracked</div>
+    <div class="kpi-value" style="color:var(--blue)">54</div>
+    <div class="kpi-sub">All African nations · 5 regions</div>
+    <div class="kpi-accent" style="background:var(--blue)"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD GRID -->
+<div class="dashboard">
+
+  <!-- CHART 1: BAR CHART — Regional Comparison -->
+  <div class="panel col3-left" style="--accent-color: var(--gold)">
+    <div class="fig-tag">Fig 1 · Bar Chart</div>
+    <div class="panel-title">Regional Comparison</div>
+    <div class="panel-headline">Southern Africa carried the heaviest burden</div>
+    <div class="panel-desc">
+      Total confirmed COVID-19 cases and deaths by African region. Southern Africa — led by South Africa — accounts for over 40% of the continent's reported cases despite having only ~30% of its land area.
+    </div>
+    <div class="chart-wrap" style="height:260px">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+
+  <!-- CHART 2: LINE CHART — Change Over Time -->
+  <div class="panel col3-right" style="--accent-color: var(--teal)">
+    <div class="fig-tag">Fig 2 · Line Chart</div>
+    <div class="panel-title">Change Over Time</div>
+    <div class="panel-headline">Wave patterns varied sharply by country</div>
+    <div class="panel-desc">
+      Monthly new COVID-19 cases for the five most affected countries (2020–2023). South Africa experienced four distinct pandemic waves; North African countries peaked earlier.
+    </div>
+    <div class="tabs" id="lineTabs"></div>
+    <div class="chart-wrap" style="height:220px">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </div>
+
+  <!-- CHART 3: MAP — Geographic Distribution -->
+  <div class="panel wide" style="--accent-color: var(--blue)">
+    <div class="fig-tag">Fig 3 · Map</div>
+    <div class="panel-title">Geographic Distribution</div>
+    <div class="panel-headline">Cases per million population: inequality across the continent</div>
+    <div class="panel-desc">
+      Bubble size and colour intensity represent cumulative COVID-19 cases per million population. Small island states like Mauritius and Seychelles show very high rates due to their small populations, while densely populated nations like Ethiopia and Nigeria show lower rates per capita — a reminder that testing capacity shapes reported figures.
+    </div>
+    <div style="position:relative">
+      <svg id="map-svg" viewBox="0 0 900 480"></svg>
+      <div class="map-tooltip" id="mapTip"></div>
+    </div>
+    <div class="legend" id="mapLegend" style="margin-top:12px">
+      <div class="legend-item"><div class="legend-dot" style="background:#1e3a5f"></div>0–5K / million</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#2d6fa0"></div>5K–20K</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4f9cf9"></div>20K–75K</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e8b84b"></div>75K–150K</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e05c5c"></div>150K+</div>
+    </div>
+  </div>
+
+  <!-- CHART 4: TABLE — Descriptive Statistics -->
+  <div class="panel col3-left" style="--accent-color: var(--purple)">
+    <div class="fig-tag">Fig 4 · Table</div>
+    <div class="panel-title">Descriptive Statistics</div>
+    <div class="panel-headline">Top 15 countries — key metrics at a glance</div>
+    <div class="panel-desc">
+      Ranked by total cases. CFR = case fatality rate. Higher vaccination rates are associated with lower CFRs in several countries (e.g., Mauritius: 83.7% vaccinated, 0.35% CFR).
+    </div>
+    <div style="overflow-x:auto; max-height:340px; overflow-y:auto;">
+      <table class="data-table" id="statsTable"></table>
+    </div>
+  </div>
+
+  <!-- CHART 5: BUBBLE CHART — GDP vs Vaccination Rate -->
+  <div class="panel col3-right" style="--accent-color: var(--orange)">
+    <div class="fig-tag">Fig 5 · Bubble Chart (Choice)</div>
+    <div class="panel-title">Wealth vs Vaccine Access</div>
+    <div class="panel-headline">GDP does not guarantee high vaccination</div>
+    <div class="panel-desc">
+      Each bubble represents a country. X-axis = GDP per capita (USD), Y-axis = fully vaccinated (% of population), bubble size = population. Hover for details. Notable: Liberia and Rwanda achieved high vaccination rates despite low GDP.
+    </div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="bubbleChart"></canvas>
+    </div>
+    <div class="legend" id="bubbleLegend"></div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <strong>Data:</strong> Our World in Data – COVID-19 Dataset (2023) &nbsp;·&nbsp;
+    <strong>Assignment:</strong> Leaders of Africa Institute – D+DD 2026 &nbsp;·&nbsp;
+    <strong>Theme:</strong> COVID-19 Pandemic Impact Across Africa
+  </div>
+  <div>
+    <strong>Audience:</strong> Policy makers, public health researchers, African development practitioners
+  </div>
+</footer>
+
+<script>
+// ════════════════════════════════════════════════════
+// EMBEDDED DATA
+// ════════════════════════════════════════════════════
+const DATA = {"line": {"South Africa": {"months": ["2020-03", "2020-04", "2020-05", "2020-06", "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03"], "values": [1326.0, 4024.0, 25617.0, 113297.0, 337905.0, 142887.0, 47516.0, 51110.0, 64020.0, 251459.0, 410075.0, 62989.0, 34510.0, 32801.0, 83289.0, 291641.0, 480570.0, 335539.0, 130419.0, 20892.0, 41793.0, 482853.0, 157324.0, 69401.0, 43810.0, 68331.0, 169573.0, 38872.0, 11281.0, 6533.0, 7111.0, 9392.0, 12820.0, 7600.0, 7076.0, 5922.0, 6646.0]}, "Morocco": {"months": ["2020-03", "2020-04", "2020-05", "2020-06", "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03"], "values": [574.0, 3785.0, 3421.0, 4510.0, 10969.0, 38140.0, 59784.0, 94111.0, 138509.0, 83529.0, 33359.0, 12719.0, 12011.0, 15465.0, 8222.0, 11477.0, 85414.0, 240050.0, 75924.0, 13987.0, 3825.0, 11273.0, 170337.0, 29497.0, 2322.0, 1693.0, 3076.0, 44923.0, 47853.0, 3629.0, 547.0, 654.0, 3050.0, 2909.0, 681.0, 217.0, 139.0]}, "Tunisia": {"months": ["2020-03", "2020-04", "2020-05", "2020-06", "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03"], "values": [362.0, 618.0, 97.0, 97.0, 361.0, 2268.0, 14610.0, 41400.0, 36438.0, 40965.0, 70252.0, 25147.0, 19556.0, 55044.0, 37473.0, 69494.0, 175383.0, 74469.0, 42769.0, 5778.0, 4728.0, 8533.0, 181397.0, 90515.0, 38130.0, 4309.0, 2169.0, 9818.0, 76513.0, 15095.0, 1898.0, 466.0, 920.0, 499.0, 2707.0, 515.0, 540.0]}, "Egypt": {"months": ["2020-02", "2020-03", "2020-04", "2020-05", "2020-06", "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03"], "values": [5.0, 651.0, 4612.0, 18181.0, 43305.0, 27003.0, 4970.0, 4352.0, 4306.0, 8156.0, 21103.0, 28774.0, 16411.0, 19603.0, 25099.0, 35135.0, 19365.0, 3184.0, 3947.0, 15621.0, 26301.0, 27545.0, 27099.0, 38960.0, 58560.0, 23016.0, 8204.0, 476.0, 144.0, 571.0, 649.0, 63.0, 35.0, 47.0, 61.0, 95.0, 89.0, 154.0]}, "Ethiopia": {"months": ["2020-03", "2020-04", "2020-05", "2020-06", "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12", "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03"], "values": [23.0, 107.0, 933.0, 4783.0, 10769.0, 34507.0, 23462.0, 21205.0, 13745.0, 14322.0, 13165.0, 21037.0, 46463.0, 51897.0, 14927.0, 4692.0, 3987.0, 26786.0, 37512.0, 20638.0, 6386.0, 44097.0, 49487.0, 3744.0, 1030.0, 846.0, 1897.0, 15986.0, 3761.0, 986.0, 383.0, 377.0, 591.0, 3443.0, 1519.0, 481.0, 238.0]}}, "bubble": [{"country": "Algeria", "region": "North Africa", "vacc_rate": 14.43, "gdp": 13913.839, "population": 44903228, "total_cases": 271542.0}, {"country": "Angola", "region": "Southern Africa", "vacc_rate": 24.19, "gdp": 5819.495, "population": 35588996, "total_cases": 105298.0}, {"country": "Benin", "region": "West Africa", "vacc_rate": 20.54, "gdp": 2064.236, "population": 13352864, "total_cases": 27999.0}, {"country": "Botswana", "region": "Southern Africa", "vacc_rate": 62.67, "gdp": 15807.374, "population": 2630300, "total_cases": 329785.0}, {"country": "Burkina Faso", "region": "West Africa", "vacc_rate": 18.21, "gdp": 1703.102, "population": 22673764, "total_cases": 22056.0}, {"country": "Burundi", "region": "East Africa", "vacc_rate": 0.26, "gdp": 702.225, "population": 12889583, "total_cases": 53661.0}, {"country": "Cameroon", "region": "Central Africa", "vacc_rate": 10.37, "gdp": 3364.926, "population": 27914542, "total_cases": 124679.0}, {"country": "Cape Verde", "region": "West Africa", "vacc_rate": 52.05, "gdp": 6222.554, "population": 593162, "total_cases": 63251.0}, {"country": "Central African Republic", "region": "Central Africa", "vacc_rate": 40.63, "gdp": 661.24, "population": 5579148, "total_cases": 15367.0}, {"country": "Chad", "region": "Central Africa", "vacc_rate": 34.57, "gdp": 1768.153, "population": 17723312, "total_cases": 7682.0}, {"country": "Comoros", "region": "East Africa", "vacc_rate": 47.45, "gdp": 1413.89, "population": 836783, "total_cases": 9048.0}, {"country": "Congo", "region": "Central Africa", "vacc_rate": 10.96, "gdp": 4881.406, "population": 5970430, "total_cases": 25110.0}, {"country": "Cote d'Ivoire", "region": "West Africa", "vacc_rate": 43.2, "gdp": 3601.006, "population": 28160548, "total_cases": 88289.0}, {"country": "Democratic Republic of Congo", "region": "Central Africa", "vacc_rate": 11.04, "gdp": 808.133, "population": 99010216, "total_cases": 95814.0}, {"country": "Djibouti", "region": "East Africa", "vacc_rate": 31.07, "gdp": 2705.406, "population": 1120851, "total_cases": 15690.0}, {"country": "Egypt", "region": "North Africa", "vacc_rate": 37.57, "gdp": 10550.206, "population": 110990096, "total_cases": 515852.0}, {"country": "Equatorial Guinea", "region": "Central Africa", "vacc_rate": 12.78, "gdp": 22604.873, "population": 1674916, "total_cases": 17130.0}, {"country": "Eswatini", "region": "Southern Africa", "vacc_rate": 34.88, "gdp": 7738.975, "population": 1201680, "total_cases": 74323.0}, {"country": "Ethiopia", "region": "East Africa", "vacc_rate": 30.26, "gdp": 1729.927, "population": 123379928, "total_cases": 500212.0}, {"country": "Gabon", "region": "Central Africa", "vacc_rate": 10.78, "gdp": 16562.413, "population": 2388997, "total_cases": 48981.0}, {"country": "Gambia", "region": "West Africa", "vacc_rate": 19.66, "gdp": 1561.767, "population": 2705995, "total_cases": 12598.0}, {"country": "Ghana", "region": "West Africa", "vacc_rate": 30.19, "gdp": 4227.63, "population": 33475870, "total_cases": 171288.0}, {"country": "Guinea", "region": "West Africa", "vacc_rate": 34.09, "gdp": 1998.926, "population": 13859349, "total_cases": 38280.0}, {"country": "Guinea-Bissau", "region": "West Africa", "vacc_rate": 17.19, "gdp": 1548.675, "population": 2105580, "total_cases": 9134.0}, {"country": "Kenya", "region": "East Africa", "vacc_rate": 20.26, "gdp": 2993.028, "population": 54027484, "total_cases": 342953.0}, {"country": "Lesotho", "region": "Southern Africa", "vacc_rate": 40.68, "gdp": 2851.153, "population": 2305826, "total_cases": 34490.0}, {"country": "Liberia", "region": "West Africa", "vacc_rate": 70.36, "gdp": 752.788, "population": 5302690, "total_cases": 8090.0}, {"country": "Libya", "region": "North Africa", "vacc_rate": 18.15, "gdp": 17881.509, "population": 6812344, "total_cases": 507206.0}, {"country": "Madagascar", "region": "East Africa", "vacc_rate": 7.84, "gdp": 1416.44, "population": 29611718, "total_cases": 67941.0}, {"country": "Malawi", "region": "Southern Africa", "vacc_rate": 18.2, "gdp": 1095.042, "population": 20405318, "total_cases": 88613.0}, {"country": "Mali", "region": "West Africa", "vacc_rate": 14.37, "gdp": 2014.306, "population": 22593598, "total_cases": 33071.0}, {"country": "Mauritania", "region": "West Africa", "vacc_rate": 32.47, "gdp": 3597.633, "population": 4736146, "total_cases": 63439.0}, {"country": "Mauritius", "region": "East Africa", "vacc_rate": 83.74, "gdp": 20292.745, "population": 1299478, "total_cases": 296042.0}, {"country": "Morocco", "region": "North Africa", "vacc_rate": 62.79, "gdp": 7485.013, "population": 37457976, "total_cases": 1272585.0}, {"country": "Mozambique", "region": "Southern Africa", "vacc_rate": 56.01, "gdp": 1136.103, "population": 32969520, "total_cases": 233214.0}, {"country": "Namibia", "region": "Southern Africa", "vacc_rate": 20.85, "gdp": 9541.808, "population": 2567024, "total_cases": 171208.0}, {"country": "Niger", "region": "West Africa", "vacc_rate": 20.81, "gdp": 926.0, "population": 26207982, "total_cases": 9513.0}, {"country": "Nigeria", "region": "West Africa", "vacc_rate": 31.94, "gdp": 5338.454, "population": 218541216, "total_cases": 266641.0}, {"country": "Rwanda", "region": "East Africa", "vacc_rate": 71.85, "gdp": 1854.211, "population": 13776702, "total_cases": 133194.0}, {"country": "Sao Tome and Principe", "region": "Central Africa", "vacc_rate": 45.72, "gdp": 3052.714, "population": 227393, "total_cases": 6296.0}, {"country": "Senegal", "region": "West Africa", "vacc_rate": 8.31, "gdp": 2470.58, "population": 17316452, "total_cases": 88945.0}, {"country": "Seychelles", "region": "West Africa", "vacc_rate": 77.93, "gdp": 26382.287, "population": 107135, "total_cases": 50937.0}, {"country": "Sierra Leone", "region": "West Africa", "vacc_rate": 47.99, "gdp": 1390.3, "population": 8605723, "total_cases": 7762.0}, {"country": "South Africa", "region": "Southern Africa", "vacc_rate": 35.13, "gdp": 12294.876, "population": 59893884, "total_cases": 4068224.0}, {"country": "South Sudan", "region": "East Africa", "vacc_rate": 28.52, "gdp": 1569.888, "population": 10913172, "total_cases": 18368.0}, {"country": "Sudan", "region": "East Africa", "vacc_rate": 22.56, "gdp": 4466.507, "population": 46874200, "total_cases": 63899.0}, {"country": "Tanzania", "region": "East Africa", "vacc_rate": 49.11, "gdp": 2683.304, "population": 65497752, "total_cases": 42927.0}, {"country": "Togo", "region": "East Africa", "vacc_rate": 17.56, "gdp": 1429.813, "population": 8848700, "total_cases": 39416.0}, {"country": "Tunisia", "region": "North Africa", "vacc_rate": 51.79, "gdp": 10849.297, "population": 12356116, "total_cases": 1151333.0}, {"country": "Uganda", "region": "East Africa", "vacc_rate": 27.56, "gdp": 1697.707, "population": 47249588, "total_cases": 170463.0}, {"country": "Zambia", "region": "Southern Africa", "vacc_rate": 43.7, "gdp": 3689.251, "population": 20017670, "total_cases": 343250.0}, {"country": "Zimbabwe", "region": "Southern Africa", "vacc_rate": 29.11, "gdp": 1899.775, "population": 16320539, "total_cases": 264391.0}], "table": [{"country": "South Africa", "region": "Southern Africa", "total_cases": 4068224.0, "total_deaths": 102595.0, "cfr": 2.52, "people_fully_vaccinated_per_hundred": 35.13}, {"country": "Morocco", "region": "North Africa", "total_cases": 1272585.0, "total_deaths": 16296.0, "cfr": 1.28, "people_fully_vaccinated_per_hundred": 62.79}, {"country": "Tunisia", "region": "North Africa", "total_cases": 1151333.0, "total_deaths": 29345.0, "cfr": 2.55, "people_fully_vaccinated_per_hundred": 51.79}, {"country": "Egypt", "region": "North Africa", "total_cases": 515852.0, "total_deaths": 24819.0, "cfr": 4.81, "people_fully_vaccinated_per_hundred": 37.57}, {"country": "Libya", "region": "North Africa", "total_cases": 507206.0, "total_deaths": 6437.0, "cfr": 1.27, "people_fully_vaccinated_per_hundred": 18.15}, {"country": "Ethiopia", "region": "East Africa", "total_cases": 500212.0, "total_deaths": 7572.0, "cfr": 1.51, "people_fully_vaccinated_per_hundred": 30.26}, {"country": "Zambia", "region": "Southern Africa", "total_cases": 343250.0, "total_deaths": 4057.0, "cfr": 1.18, "people_fully_vaccinated_per_hundred": 43.7}, {"country": "Kenya", "region": "East Africa", "total_cases": 342953.0, "total_deaths": 5688.0, "cfr": 1.66, "people_fully_vaccinated_per_hundred": 20.26}, {"country": "Botswana", "region": "Southern Africa", "total_cases": 329785.0, "total_deaths": 2795.0, "cfr": 0.85, "people_fully_vaccinated_per_hundred": 62.67}, {"country": "Mauritius", "region": "East Africa", "total_cases": 296042.0, "total_deaths": 1044.0, "cfr": 0.35, "people_fully_vaccinated_per_hundred": 83.74}, {"country": "Algeria", "region": "North Africa", "total_cases": 271542.0, "total_deaths": 6881.0, "cfr": 2.53, "people_fully_vaccinated_per_hundred": 14.43}, {"country": "Nigeria", "region": "West Africa", "total_cases": 266641.0, "total_deaths": 3155.0, "cfr": 1.18, "people_fully_vaccinated_per_hundred": 31.94}, {"country": "Zimbabwe", "region": "Southern Africa", "total_cases": 264391.0, "total_deaths": 5672.0, "cfr": 2.15, "people_fully_vaccinated_per_hundred": 29.11}, {"country": "Mozambique", "region": "Southern Africa", "total_cases": 233214.0, "total_deaths": 2242.0, "cfr": 0.96, "people_fully_vaccinated_per_hundred": 56.01}, {"country": "Ghana", "region": "West Africa", "total_cases": 171288.0, "total_deaths": 1462.0, "cfr": 0.85, "people_fully_vaccinated_per_hundred": 30.19}], "map": [{"country": "Algeria", "region": "North Africa", "lat": 28.0, "lon": 2.6, "total_cases": 271542, "total_deaths": 6881, "cases_per_million": 6047.0}, {"country": "Angola", "region": "Southern Africa", "lat": -11.2, "lon": 17.9, "total_cases": 105298, "total_deaths": 1933, "cases_per_million": 2959.0}, {"country": "Benin", "region": "West Africa", "lat": 9.3, "lon": 2.3, "total_cases": 27999, "total_deaths": 163, "cases_per_million": 2097.0}, {"country": "Botswana", "region": "Southern Africa", "lat": -22.3, "lon": 24.7, "total_cases": 329785, "total_deaths": 2795, "cases_per_million": 125379.0}, {"country": "Burkina Faso", "region": "West Africa", "lat": 12.4, "lon": -1.6, "total_cases": 22056, "total_deaths": 396, "cases_per_million": 973.0}, {"country": "Burundi", "region": "East Africa", "lat": -3.4, "lon": 29.9, "total_cases": 53661, "total_deaths": 15, "cases_per_million": 4163.0}, {"country": "Cameroon", "region": "Central Africa", "lat": 5.7, "lon": 12.4, "total_cases": 124679, "total_deaths": 1968, "cases_per_million": 4466.0}, {"country": "Cape Verde", "region": "West Africa", "lat": 15.1, "lon": -23.6, "total_cases": 63251, "total_deaths": 413, "cases_per_million": 106634.0}, {"country": "Central African Republic", "region": "Central Africa", "lat": 6.6, "lon": 20.9, "total_cases": 15367, "total_deaths": 113, "cases_per_million": 2754.0}, {"country": "Chad", "region": "Central Africa", "lat": 15.5, "lon": 18.7, "total_cases": 7682, "total_deaths": 194, "cases_per_million": 433.0}, {"country": "Comoros", "region": "East Africa", "lat": -11.6, "lon": 43.3, "total_cases": 9048, "total_deaths": 161, "cases_per_million": 10813.0}, {"country": "Congo", "region": "Central Africa", "lat": -0.2, "lon": 15.8, "total_cases": 25110, "total_deaths": 388, "cases_per_million": 4206.0}, {"country": "Cote d'Ivoire", "region": "West Africa", "lat": 7.5, "lon": -5.5, "total_cases": 88289, "total_deaths": 834, "cases_per_million": 3135.0}, {"country": "Democratic Republic of Congo", "region": "Central Africa", "lat": -4.0, "lon": 21.8, "total_cases": 95814, "total_deaths": 1464, "cases_per_million": 968.0}, {"country": "Djibouti", "region": "East Africa", "lat": 11.8, "lon": 42.6, "total_cases": 15690, "total_deaths": 189, "cases_per_million": 13998.0}, {"country": "Egypt", "region": "North Africa", "lat": 26.8, "lon": 30.8, "total_cases": 515852, "total_deaths": 24819, "cases_per_million": 4648.0}, {"country": "Equatorial Guinea", "region": "Central Africa", "lat": 1.6, "lon": 10.3, "total_cases": 17130, "total_deaths": 183, "cases_per_million": 10227.0}, {"country": "Eritrea", "region": "East Africa", "lat": 15.2, "lon": 39.8, "total_cases": 10189, "total_deaths": 103, "cases_per_million": 2766.0}, {"country": "Eswatini", "region": "Southern Africa", "lat": -26.5, "lon": 31.5, "total_cases": 74323, "total_deaths": 1425, "cases_per_million": 61849.0}, {"country": "Ethiopia", "region": "East Africa", "lat": 9.1, "lon": 40.5, "total_cases": 500212, "total_deaths": 7572, "cases_per_million": 4054.0}, {"country": "Gabon", "region": "Central Africa", "lat": -0.8, "lon": 11.6, "total_cases": 48981, "total_deaths": 306, "cases_per_million": 20503.0}, {"country": "Gambia", "region": "West Africa", "lat": 13.4, "lon": -15.3, "total_cases": 12598, "total_deaths": 372, "cases_per_million": 4656.0}, {"country": "Ghana", "region": "West Africa", "lat": 7.9, "lon": -1.0, "total_cases": 171288, "total_deaths": 1462, "cases_per_million": 5117.0}, {"country": "Guinea", "region": "West Africa", "lat": 11.0, "lon": -10.9, "total_cases": 38280, "total_deaths": 467, "cases_per_million": 2762.0}, {"country": "Guinea-Bissau", "region": "West Africa", "lat": 11.8, "lon": -15.2, "total_cases": 9134, "total_deaths": 176, "cases_per_million": 4338.0}, {"country": "Kenya", "region": "East Africa", "lat": 0.0, "lon": 37.9, "total_cases": 342953, "total_deaths": 5688, "cases_per_million": 6348.0}, {"country": "Lesotho", "region": "Southern Africa", "lat": -29.6, "lon": 28.2, "total_cases": 34490, "total_deaths": 706, "cases_per_million": 14958.0}, {"country": "Liberia", "region": "West Africa", "lat": 6.4, "lon": -9.4, "total_cases": 8090, "total_deaths": 294, "cases_per_million": 1526.0}, {"country": "Libya", "region": "North Africa", "lat": 26.3, "lon": 17.2, "total_cases": 507206, "total_deaths": 6437, "cases_per_million": 74454.0}, {"country": "Madagascar", "region": "East Africa", "lat": -18.8, "lon": 46.9, "total_cases": 67941, "total_deaths": 1423, "cases_per_million": 2294.0}, {"country": "Malawi", "region": "Southern Africa", "lat": -13.3, "lon": 34.3, "total_cases": 88613, "total_deaths": 2686, "cases_per_million": 4343.0}, {"country": "Mali", "region": "West Africa", "lat": 17.6, "lon": -2.0, "total_cases": 33071, "total_deaths": 743, "cases_per_million": 1464.0}, {"country": "Mauritania", "region": "West Africa", "lat": 21.0, "lon": -10.9, "total_cases": 63439, "total_deaths": 997, "cases_per_million": 13395.0}, {"country": "Mauritius", "region": "East Africa", "lat": -20.3, "lon": 57.6, "total_cases": 296042, "total_deaths": 1044, "cases_per_million": 227816.0}, {"country": "Morocco", "region": "North Africa", "lat": 31.8, "lon": -7.1, "total_cases": 1272585, "total_deaths": 16296, "cases_per_million": 33974.0}, {"country": "Mozambique", "region": "Southern Africa", "lat": -18.7, "lon": 35.5, "total_cases": 233214, "total_deaths": 2242, "cases_per_million": 7074.0}, {"country": "Namibia", "region": "Southern Africa", "lat": -22.9, "lon": 18.5, "total_cases": 171208, "total_deaths": 4090, "cases_per_million": 66695.0}, {"country": "Niger", "region": "West Africa", "lat": 17.6, "lon": 8.1, "total_cases": 9513, "total_deaths": 315, "cases_per_million": 363.0}, {"country": "Nigeria", "region": "West Africa", "lat": 9.1, "lon": 8.7, "total_cases": 266641, "total_deaths": 3155, "cases_per_million": 1220.0}, {"country": "Rwanda", "region": "East Africa", "lat": -1.9, "lon": 29.9, "total_cases": 133194, "total_deaths": 1468, "cases_per_million": 9668.0}, {"country": "Sao Tome and Principe", "region": "Central Africa", "lat": 0.2, "lon": 6.6, "total_cases": 6296, "total_deaths": 77, "cases_per_million": 27688.0}, {"country": "Senegal", "region": "West Africa", "lat": 14.5, "lon": -14.5, "total_cases": 88945, "total_deaths": 1971, "cases_per_million": 5136.0}, {"country": "Seychelles", "region": "West Africa", "lat": -4.7, "lon": 55.5, "total_cases": 50937, "total_deaths": 172, "cases_per_million": 475447.0}, {"country": "Sierra Leone", "region": "West Africa", "lat": 8.5, "lon": -11.8, "total_cases": 7762, "total_deaths": 126, "cases_per_million": 902.0}, {"country": "Somalia", "region": "East Africa", "lat": 5.2, "lon": 46.2, "total_cases": 27334, "total_deaths": 1361, "cases_per_million": 1553.0}, {"country": "South Africa", "region": "Southern Africa", "lat": -30.6, "lon": 22.9, "total_cases": 4068224, "total_deaths": 102595, "cases_per_million": 67924.0}, {"country": "South Sudan", "region": "East Africa", "lat": 6.9, "lon": 31.3, "total_cases": 18368, "total_deaths": 138, "cases_per_million": 1683.0}, {"country": "Sudan", "region": "East Africa", "lat": 15.6, "lon": 32.5, "total_cases": 63899, "total_deaths": 5026, "cases_per_million": 1363.0}, {"country": "Tanzania", "region": "East Africa", "lat": -6.4, "lon": 34.9, "total_cases": 42927, "total_deaths": 846, "cases_per_million": 655.0}, {"country": "Togo", "region": "East Africa", "lat": 8.6, "lon": 0.8, "total_cases": 39416, "total_deaths": 290, "cases_per_million": 4454.0}, {"country": "Tunisia", "region": "North Africa", "lat": 33.9, "lon": 9.5, "total_cases": 1151333, "total_deaths": 29345, "cases_per_million": 93179.0}, {"country": "Uganda", "region": "East Africa", "lat": 1.4, "lon": 32.3, "total_cases": 170463, "total_deaths": 3630, "cases_per_million": 3608.0}, {"country": "Zambia", "region": "Southern Africa", "lat": -13.1, "lon": 27.9, "total_cases": 343250, "total_deaths": 4057, "cases_per_million": 17147.0}, {"country": "Zimbabwe", "region": "Southern Africa", "lat": -19.0, "lon": 29.2, "total_cases": 264391, "total_deaths": 5672, "cases_per_million": 16200.0}]};
+
+// ════════ COLOUR PALETTE ════════
+const REGION_COLORS = {
+  'North Africa':    '#4f9cf9',
+  'Southern Africa': '#e05c5c',
+  'East Africa':     '#3ecfb2',
+  'West Africa':     '#e8b84b',
+  'Central Africa':  '#a374f9'
+};
+const LINE_COLORS = ['#e05c5c','#4f9cf9','#3ecfb2','#e8b84b','#a374f9'];
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(0)+'K' : n;
+
+// ════════════════════════════════════════════════════
+// FIG 1 — BAR CHART
+// ════════════════════════════════════════════════════
+const regionOrder = ['Southern Africa','North Africa','East Africa','West Africa','Central Africa'];
+const regionCases  = [4068224,1272585,500212,266641,124679];
+const regionDeaths = [102595, 29345,  7572,  3155,  1968];
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: regionOrder,
+    datasets: [
+      { label: 'Total Cases', data: regionCases,
+        backgroundColor: regionOrder.map(r => REGION_COLORS[r]+'cc'),
+        borderColor:      regionOrder.map(r => REGION_COLORS[r]),
+        borderWidth: 1, borderRadius: 3, yAxisID: 'y' },
+      { label: 'Total Deaths', data: regionDeaths,
+        backgroundColor: regionOrder.map(r => REGION_COLORS[r]+'44'),
+        borderColor:      regionOrder.map(r => REGION_COLORS[r]),
+        borderWidth: 1, borderRadius: 3, borderDash: [4,2], yAxisID: 'y1' }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins: {
+      legend: { labels: { color:'#7a8299', font:{family:'DM Sans',size:11} } },
+      tooltip: {
+        callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) }
+      }
+    },
+    scales: {
+      x: { ticks:{color:'#7a8299',font:{size:10}}, grid:{color:'rgba(255,255,255,0.04)'} },
+      y: { position:'left', ticks:{color:'#7a8299',callback:v=>fmt(v),font:{size:10}}, grid:{color:'rgba(255,255,255,0.06)'}, title:{display:true,text:'Cases',color:'#7a8299',font:{size:10}} },
+      y1:{ position:'right', ticks:{color:'#7a8299',callback:v=>fmt(v),font:{size:10}}, grid:{display:false}, title:{display:true,text:'Deaths',color:'#7a8299',font:{size:10}} }
+    }
+  }
+});
+
+// ════════════════════════════════════════════════════
+// FIG 2 — LINE CHART (tabs)
+// ════════════════════════════════════════════════════
+const countries = Object.keys(DATA.line);
+let activeCountry = 'South Africa';
+let lineChartInst = null;
+
+function buildLine(country) {
+  const d = DATA.line[country];
+  if (lineChartInst) lineChartInst.destroy();
+  lineChartInst = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: d.months,
+      datasets: [{
+        label: country + ' – Monthly New Cases',
+        data: d.values,
+        borderColor: LINE_COLORS[countries.indexOf(country)],
+        backgroundColor: LINE_COLORS[countries.indexOf(country)] + '22',
+        borderWidth: 2, pointRadius: 0, fill: true, tension: 0.35
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { display:false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) + ' cases' } }
+      },
+      scales: {
+        x: { ticks:{ color:'#7a8299', maxTicksLimit:8, font:{size:9} }, grid:{color:'rgba(255,255,255,0.04)'} },
+        y: { ticks:{ color:'#7a8299', callback:v=>fmt(v), font:{size:10} }, grid:{color:'rgba(255,255,255,0.06)'} }
+      }
+    }
+  });
+}
+
+const tabsEl = document.getElementById('lineTabs');
+countries.forEach((c, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'tab-btn' + (c === activeCountry ? ' active' : '');
+  btn.style.setProperty('--accent', LINE_COLORS[i]);
+  btn.textContent = c;
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCountry = c;
+    buildLine(c);
+  };
+  tabsEl.appendChild(btn);
+});
+buildLine(activeCountry);
+
+// ════════════════════════════════════════════════════
+// FIG 3 — MAP (SVG bubble map)
+// ════════════════════════════════════════════════════
+(function buildMap() {
+  const svg = document.getElementById('map-svg');
+  const tip = document.getElementById('mapTip');
+  const W = 900, H = 480;
+
+  // Simple Mercator-ish projection for Africa (lon -25..55, lat -35..38)
+  const lonMin=-25, lonMax=55, latMin=-38, latMax=38;
+  const proj = (lon, lat) => ({
+    x: ((lon - lonMin) / (lonMax - lonMin)) * (W * 0.88) + W * 0.06,
+    y: ((latMax - lat) / (latMax - latMin)) * (H * 0.88) + H * 0.06
+  });
+
+  // Color scale
+  function cpmColor(cpm) {
+    if (cpm < 5000)   return '#1e3a5f';
+    if (cpm < 20000)  return '#2d6fa0';
+    if (cpm < 75000)  return '#4f9cf9';
+    if (cpm < 150000) return '#e8b84b';
+    return '#e05c5c';
+  }
+
+  // Background
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('width', W); bg.setAttribute('height', H);
+  bg.setAttribute('fill', '#0a0f1e');
+  svg.appendChild(bg);
+
+  // Grid lines
+  for (let lat = -30; lat <= 35; lat += 10) {
+    const p1 = proj(lonMin, lat), p2 = proj(lonMax, lat);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',p1.x); line.setAttribute('y1',p1.y);
+    line.setAttribute('x2',p2.x); line.setAttribute('y2',p2.y);
+    line.setAttribute('stroke','rgba(255,255,255,0.04)'); line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+  }
+  for (let lon = -20; lon <= 50; lon += 10) {
+    const p1 = proj(lon, latMin), p2 = proj(lon, latMax);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',p1.x); line.setAttribute('y1',p1.y);
+    line.setAttribute('x2',p2.x); line.setAttribute('y2',p2.y);
+    line.setAttribute('stroke','rgba(255,255,255,0.04)'); line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+  }
+
+  const maxCpm = Math.max(...DATA.map.map(d=>d.cases_per_million));
+  const maxCases = Math.max(...DATA.map.map(d=>d.total_cases));
+
+  DATA.map.forEach(d => {
+    const p = proj(d.lon, d.lat);
+    const r = Math.max(5, Math.sqrt(d.total_cases / maxCases) * 42);
+    const col = cpmColor(d.cases_per_million);
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx', p.x); circle.setAttribute('cy', p.y);
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', col);
+    circle.setAttribute('fill-opacity','0.75');
+    circle.setAttribute('stroke', col);
+    circle.setAttribute('stroke-width','1');
+    circle.style.cursor = 'pointer';
+    circle.style.transition = 'fill-opacity .2s, r .2s';
+
+    circle.addEventListener('mouseenter', e => {
+      circle.setAttribute('fill-opacity','1');
+      tip.style.opacity = '1';
+      tip.innerHTML = `<strong>${d.country}</strong>
+        <span>Region: ${d.region}</span><br>
+        <span>Total Cases: <b style="color:#fff">${d.total_cases.toLocaleString()}</b></span><br>
+        <span>Deaths: <b style="color:#e05c5c">${d.total_deaths.toLocaleString()}</b></span><br>
+        <span>Per Million: <b style="color:#e8b84b">${d.cases_per_million.toLocaleString()}</b></span>`;
+    });
+    circle.addEventListener('mousemove', e => {
+      const rect = svg.parentElement.getBoundingClientRect();
+      let tx = e.clientX - rect.left + 12;
+      let ty = e.clientY - rect.top - 10;
+      if (tx + 170 > rect.width) tx = e.clientX - rect.left - 175;
+      tip.style.left = tx + 'px';
+      tip.style.top = ty + 'px';
+    });
+    circle.addEventListener('mouseleave', () => {
+      circle.setAttribute('fill-opacity','0.75');
+      tip.style.opacity = '0';
+    });
+
+    svg.appendChild(circle);
+
+    // Label for large countries
+    if (d.total_cases > 300000) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x', p.x); text.setAttribute('y', p.y + r + 11);
+      text.setAttribute('text-anchor','middle');
+      text.setAttribute('fill','rgba(255,255,255,0.6)');
+      text.setAttribute('font-size','8');
+      text.setAttribute('font-family','DM Sans, sans-serif');
+      text.textContent = d.country.replace(' Africa','').split(' ')[0];
+      svg.appendChild(text);
+    }
+  });
+})();
+
+// ════════════════════════════════════════════════════
+// FIG 4 — TABLE
+// ════════════════════════════════════════════════════
+(function buildTable() {
+  const table = document.getElementById('statsTable');
+  const maxCases = Math.max(...DATA.table.map(d=>d.total_cases));
+
+  const thead = document.createElement('thead');
+  thead.innerHTML = `<tr>
+    <th>#</th>
+    <th>Country</th>
+    <th>Region</th>
+    <th class="num">Cases</th>
+    <th class="num">Deaths</th>
+    <th class="num">CFR %</th>
+    <th>Vacc. Rate</th>
+  </tr>`;
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  DATA.table.forEach((d, i) => {
+    const rc = REGION_COLORS[d.region] || '#7a8299';
+    const cfr = d.cfr;
+    const cfrCol = cfr > 3 ? '#e05c5c' : cfr > 2 ? '#e8b84b' : '#3ecfb2';
+    const barW = Math.round((d.total_cases / maxCases) * 90);
+    const vacc = d.people_fully_vaccinated_per_hundred != null
+      ? d.people_fully_vaccinated_per_hundred.toFixed(1) + '%' : '—';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-weight:500;color:#fff">${d.country}</td>
+      <td><span class="region-badge" style="background:${rc}22;color:${rc}">${d.region}</span></td>
+      <td class="num">
+        <div class="bar-cell" style="justify-content:flex-end">
+          <span>${fmt(d.total_cases)}</span>
+          <div class="mini-bar" style="width:${barW}px;background:${rc}88"></div>
+        </div>
+      </td>
+      <td class="num" style="color:#e05c5c88">${fmt(d.total_deaths)}</td>
+      <td class="num"><span class="cfr-dot" style="background:${cfrCol}"></span>${cfr}%</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:${Math.round(parseFloat(vacc)*0.8)}px;height:4px;background:var(--teal);border-radius:2px"></div>
+          <span style="font-size:0.72rem;color:var(--muted)">${vacc}</span>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+})();
+
+// ════════════════════════════════════════════════════
+// FIG 5 — BUBBLE CHART (GDP vs Vaccination)
+// ════════════════════════════════════════════════════
+(function buildBubble() {
+  const maxPop = Math.max(...DATA.bubble.map(d=>d.population));
+  const datasets = Object.entries(REGION_COLORS).map(([region, color]) => ({
+    label: region,
+    data: DATA.bubble
+      .filter(d => d.region === region)
+      .map(d => ({
+        x: d.gdp,
+        y: d.vacc_rate,
+        r: Math.max(4, Math.sqrt(d.population / maxPop) * 28),
+        country: d.country,
+        population: d.population,
+        vacc: d.vacc_rate
+      })),
+    backgroundColor: color + '88',
+    borderColor: color,
+    borderWidth: 1
+  }));
+
+  new Chart(document.getElementById('bubbleChart'), {
+    type: 'bubble',
+    data: { datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { labels: { color:'#7a8299', font:{family:'DM Sans',size:10}, boxWidth:10 } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const d = ctx.raw;
+              return [
+                ' ' + d.country,
+                ' GDP: $' + d.x.toLocaleString(undefined,{maximumFractionDigits:0}),
+                ' Vacc: ' + d.y + '%',
+                ' Pop: ' + fmt(d.population)
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display:true, text:'GDP per Capita (USD)', color:'#7a8299', font:{size:10} },
+          ticks: { color:'#7a8299', callback:v=>'$'+fmt(v), font:{size:9} },
+          grid: { color:'rgba(255,255,255,0.05)' }
+        },
+        y: {
+          title: { display:true, text:'Fully Vaccinated (%)', color:'#7a8299', font:{size:10} },
+          ticks: { color:'#7a8299', callback:v=>v+'%', font:{size:9} },
+          grid: { color:'rgba(255,255,255,0.05)' },
+          min: 0, max: 95
+        }
+      }
+    }
+  });
+
+  // Build bubble legend
+  const legend = document.getElementById('bubbleLegend');
+  Object.entries(REGION_COLORS).forEach(([r, c]) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${c}"></div>${r}`;
+    legend.appendChild(item);
+  });
+})();
+</script>
+</body>
+</html>
